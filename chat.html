@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="card card-body mb-3">
+  <input type="hidden" name="token" value="{{ session.token }}">
+  <select class="form-select mb-2" name="patient">
+    <option value="">Select a patient</option>
+    {% for p in patients %}<option value="{{ p.id }}" {% if p.id == selected %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+  </select>
+  <input class="form-control mb-2" name="question" maxlength="200" placeholder="Why is this patient in this cluster?" required>
+  <button class="btn btn-primary">Ask</button>
+</form>
+{% if reply %}
+  <p><b>You:</b> {{ question }}</p>
+  <div class="alert alert-info" style="white-space: pre-line">{{ reply }}</div>
+{% endif %}
+{% endblock %}

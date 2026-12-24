@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<form class="row g-2 mb-3">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Search name"></div>
+  <div class="col-md-5">
+    <select class="form-select" name="cluster">
+      <option value="">All clusters</option>
+      {% for i, n in names.items() %}<option value="{{ i }}" {% if i == cluster %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">Search</button></div>
+</form>
+<div class="table-responsive">
+  <table class="table table-striped bg-white">
+    <tr><th>Name</th><th>Age</th><th>Visits</th><th>Cost (₹)</th><th>Cluster</th><th>Actions</th></tr>
+    {% for p in patients %}
+    <tr>
+      <td>{{ p.name }}</td><td>{{ p.age|int }}</td><td>{{ p.visits|int }}</td>
+      <td>{{ "{:,.0f}".format(p.cost) }}</td><td>{{ names[p.cluster] }}</td>
+      <td class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('form', pid=p.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('delete', pid=p.id) }}" onsubmit="return confirm('Delete?')">
+          <input type="hidden" name="token" value="{{ session.token }}">
+          <button class="btn btn-sm btn-outline-danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="text-center">No patients found.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+<ul class="pagination flex-wrap">
+  {% for n in range(1, pages + 1) %}
+  <li class="page-item {{ 'active' if n == page }}">
+    <a class="page-link" href="{{ url_for('index', q=q, cluster=cluster, page=n) }}">{{ n }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

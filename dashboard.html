@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<table class="table bg-white">
+  <tr><th>Cluster</th><th>Patients</th><th>Avg age</th><th>Avg visits</th><th>Avg cost (₹)</th></tr>
+  {% for s in stats %}
+  <tr><td>{{ s.name }}</td><td>{{ s.count }}</td><td>{{ "%.1f"|format(s.avg[0]) }}</td>
+      <td>{{ "%.1f"|format(s.avg[1]) }}</td><td>{{ "{:,.0f}".format(s.avg[2]) }}</td></tr>
+  {% endfor %}
+</table>
+<p>Model WCSS (scaled training data): <b>{{ "%.1f"|format(bundle.wcss) }}</b></p>
+<div id="plot" style="height:600px"></div>
+<div id="elbow" style="height:350px"></div>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+const patients = {{ patients|tojson }}, names = {{ names|tojson }};
+const centres = {{ bundle.centres|tojson }}, sample = {{ bundle['sample']|tojson }};
+const metrics = {{ bundle.metrics|tojson }};
+const colors = ['#e63946','#2a9d8f','#f4a261','#6a4cff','#0077b6','#8d5524','#d63384','#607d8b'];
+const make = (rows, name, marker, extra) => Object.assign({type: 'scatter3d', mode: 'markers',
+  name: name, marker: marker, x: rows.map(r => r[0]), y: rows.map(r => r[1]), z: rows.map(r => r[2])}, extra);
+const hover = 'Age: %{x}<br>Visits: %{y}<br>Cost: %{z:,.0f}';
+
+const traces = [make(sample, 'Synthetic sample', {size: 2, color: '#bbb'}, {hoverinfo: 'skip'})];
+names.forEach((n, i) => {
+  const group = patients.filter(p => p.cluster === i);
+  traces.push(make(group.map(p => [p.age, p.visits, p.cost]), n, {size: 7, color: colors[i]},
+    {text: group.map(p => p.name), hovertemplate: '%{text}<br>' + hover + '<extra></extra>'}));
+});
+traces.push(make(centres, 'Centroids', {size: 9, color: 'black', symbol: 'diamond'},
+  {text: names, hovertemplate: '%{text}<br>' + hover + '<extra></extra>'}));
+
+Plotly.newPlot('plot', traces, {margin: {t: 0, l: 0, r: 0, b: 0}, legend: {orientation: 'h'},
+  scene: {xaxis: {title: 'Age'}, yaxis: {title: 'Visits'}, zaxis: {title: 'Cost'}}},
+  {scrollZoom: true, responsive: true});
+Plotly.newPlot('elbow', [
+  {x: metrics.map(m => m.k), y: metrics.map(m => m.wcss), name: 'WCSS'},
+  {x: metrics.map(m => m.k), y: metrics.map(m => m.silhouette), name: 'Silhouette', yaxis: 'y2'}],
+  {title: 'Elbow method and silhouette score', xaxis: {title: 'K'},
+   yaxis: {title: 'WCSS'}, yaxis2: {overlaying: 'y', side: 'right'}}, {responsive: true});
+</script>
+{% endblock %}

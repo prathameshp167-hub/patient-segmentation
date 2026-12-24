@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="card card-body">
+  <input type="hidden" name="token" value="{{ session.token }}">
+  <label class="form-label">Patient name</label>
+  <input class="form-control mb-2" name="name" maxlength="60" value="{{ v.get('name', '') }}" required>
+  {% for key, f in fields.items() %}
+    <label class="form-label">{{ f[0] }}</label>
+    <input class="form-control mb-2" type="number" step="any" name="{{ key }}"
+           min="{{ f[1] }}" max="{{ f[2] }}" value="{{ v.get(key, '') }}" required>
+  {% endfor %}
+  <button class="btn btn-primary">Save and assign cluster</button>
+</form>
+{% endblock %}
